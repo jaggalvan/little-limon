@@ -1,56 +1,73 @@
-# Welcome to your Expo app 👋
+# Little Lemon: app de reservaciones
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+React Native + Expo SDK 58, TypeScript, Expo Router y SQLite (`expo-sqlite`).
 
-## Get started
+## Ejecutar
 
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+Necesitas Node.js 22.13 o superior.
 
 ```bash
-npm run reset-project
+npm install
+npx expo start
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+- **Celular:** instala o actualiza Expo Go y escanea el código QR.
+- **Emulador Android:** presiona `a`. **Simulador iOS (solo Mac):** presiona `i`.
+- **Navegador:** presiona `w` (SQLite en web es experimental; úsalo solo para ver la app).
 
-### Other setup steps
+Si Expo Go dice que el proyecto no es compatible, actualízalo: debe ser para SDK 58.
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+## Pantallas (`src/screens`)
 
-## Learn more
+Cada archivo de `src/app` es solo la ruta que abre su pantalla. El navegador principal está en
+`src/app/_layout.tsx`: sin sesión muestra Sign In y Sign Up; con sesión, Home, Profile y el resto.
 
-To learn more about developing your project with Expo, look at the following resources:
+| Archivo | Pantalla en Figma |
+| --- | --- |
+| `SignIn.tsx` | Sign In |
+| `SignUp.tsx` | Sign Up |
+| `Home.js` | Home |
+| `Reserve.tsx` | Reservation Details |
+| `Confirm.tsx` | Reservation Confirmation |
+| `Success.tsx` | Success reservation |
+| `Profile.tsx` | No está en Figma: lista, edita y cancela reservaciones |
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Base de datos (`src/db`)
 
-## Join the community
+El archivo `little_lemon` se crea en el dispositivo la primera vez que se abre la app.
 
-Join our community of developers creating universal apps.
+| Tabla | Contenido |
+| --- | --- |
+| `users` | Nombre, correo (único) y contraseña cifrada con hash PBKDF2 + salt |
+| `session` | Usuario con la sesión abierta |
+| `menu` | Copia local del menú remoto |
+| `reservations` | Fecha, hora, personas, lugar y peticiones; ligada a `users` |
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+`schema.ts` crea las tablas. Para cambiarlas después de publicar, sube `SCHEMA_VERSION`
+y agrega ahí la migración.
+
+## Menú remoto (`src/lib/menu-api.ts` y `src/db/menu.ts`)
+
+1. Al entrar a Home, la app busca el menú en la tabla `menu`.
+2. Si está vacía, descarga `capstone.json` con `fetch` y lo guarda en SQLite.
+3. Si ya hay datos, los lee de SQLite y no consulta el servidor.
+
+Las fotos se bajan del mismo repositorio y `expo-image` las guarda en el dispositivo.
+Grilled Fish y Lemon Dessert muestran un ícono porque sus fotos en ese repositorio están en
+negro; pon las tuyas en `REPLACEMENTS`, dentro de `menu-api.ts`.
+Para volver a descargar el menú, borra los datos de la app.
+
+## Qué personalizar
+
+- **Fondo y foto del chef:** las de `assets/images` son recortes de baja resolución de la captura.
+  Expórtalas de Figma y reemplázalas con el mismo nombre.
+- **Logo:** `src/components/Logo.tsx`.
+- **Colores y fuentes:** `src/theme.ts`.
+- **Horario:** `src/lib/datetime.ts` (12pm a 10pm).
+
+## Pendiente
+
+- Google y Apple muestran un aviso: requieren credenciales OAuth propias.
+- "Forgot your password?" también muestra un aviso; no tiene pantalla en el diseño.
+- El carrito del diseño se reemplazó por el avatar que pide el ejercicio. Faltan el buscador y el carrito.
+- Los datos viven solo en el dispositivo. Para que el restaurante reciba las reservaciones hace falta un servidor.
